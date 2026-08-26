@@ -1,0 +1,12 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	http
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	trans_depth	method	host	uri	referrer	version	user_agent	request_body_len	response_body_len	status_code	status_msg	info_code	info_msg	tags	resp_fuids	resp_mime_types
+#types	time	string	addr	port	addr	port	count	string	string	string	string	string	string	count	count	count	string	count	string	set[enum]	vector[string]	vector[string]
+2026-08-20 14:00:03	C102	192.168.1.15	49152	10.0.0.5	80	1	GET	10.0.0.5	/dashboard	-	1.1	Mozilla/5.0	0	1196	200	OK	-	-	(empty)	-	text/html
+2026-08-20 14:00:30	C123	192.168.1.140	48201	10.0.0.5	80	1	GET	10.0.0.5	/admin/../../etc/passwd	-	1.1	curl/7.68.0	0	140	403	Forbidden	-	-	(empty)	-	text/html
+2026-08-20 14:00:31	C124	192.168.1.140	48202	10.0.0.5	80	1	GET	10.0.0.5	/phpmyadmin/scripts/setup.php	-	1.1	curl/7.68.0	0	110	404	Not Found	-	-	(empty)	-	text/html
+2026-08-20 14:00:32	C125	192.168.1.140	48203	10.0.0.5	80	1	GET	10.0.0.5	/wp-login.php	-	1.1	curl/7.68.0	0	110	404	Not Found	-	-	(empty)	-	text/html
+2026-08-20 14:00:33	C126	192.168.1.140	48204	10.0.0.5	80	1	POST	10.0.0.5	/api/v1/debug_exec	-	1.1	curl/7.68.0	12	120	500	Internal Server Error	-	-	(empty)	-	application/json

@@ -1,0 +1,149 @@
+{
+  "report_id": "REP-20260820-222327",
+  "generated_at": "2026-08-20 22:23:27",
+  "project_title": "Network Traffic Analysis Using Wireshark and Zeek (Simulation)",
+  "simulation_disclaimer": "This report was generated from synthetic packet captures and simulated Zeek logs for educational cybersecurity demonstration.",
+  "executive_summary": {
+    "overall_status": "THREATS_DETECTED",
+    "total_packets_analyzed": 52,
+    "total_threat_alerts": 7,
+    "critical_high_threats": 4,
+    "medium_threats": 2,
+    "low_threats": 1,
+    "primary_concern": "Multiple high-severity anomalies detected including simulated port scanning, reverse shell socket connection, and web exploitation attempts."
+  },
+  "traffic_statistics": {
+    "protocols": {
+      "TCP": 22,
+      "UDP": 2,
+      "HTTP": 10,
+      "DNS": 10,
+      "ICMP": 8
+    },
+    "zeek_log_counts": {
+      "conn_count": 28,
+      "dns_count": 8,
+      "http_count": 5
+    },
+    "top_talker_ips": [
+      {
+        "ip": "192.168.1.105",
+        "count": 9
+      },
+      {
+        "ip": "10.0.0.5",
+        "count": 7
+      },
+      {
+        "ip": "192.168.1.120",
+        "count": 6
+      },
+      {
+        "ip": "192.168.1.200",
+        "count": 6
+      },
+      {
+        "ip": "192.168.1.15",
+        "count": 5
+      },
+      {
+        "ip": "192.168.1.50",
+        "count": 5
+      }
+    ]
+  },
+  "detected_alerts": [
+    {
+      "alert_id": "ALT-1001",
+      "timestamp": "2026-08-20 14:00:10",
+      "source_ip": "192.168.1.105",
+      "destination_ip": "10.0.0.12",
+      "alert_type": "Port Scanning Simulation",
+      "severity": "HIGH",
+      "description": "Sequential multi-port scan detected from 192.168.1.105. Targeted 9 distinct service ports: [21, 22, 23, 25, 80, 443, 3306, 3389... (+1 more)].",
+      "recommendation": "Isolate the host immediately, inspect endpoint processes for port scanners (e.g. Nmap/Masscan), and update perimeter firewall drop policies."
+    },
+    {
+      "alert_id": "ALT-1002",
+      "timestamp": "2026-08-20 14:00:15",
+      "source_ip": "192.168.1.77",
+      "destination_ip": "10.0.0.99",
+      "alert_type": "Suspicious Port Access",
+      "severity": "HIGH",
+      "description": "Detected connection attempt on sensitive port 4444 (Metasploit / Reverse Shell Default Port (4444)). Packet Info: 58912 \u2192 4444 [PSH, ACK] Shell Handshake / Suspicious Payload",
+      "recommendation": "Immediate endpoint forensics; isolate host and inspect active network sockets for unauthorized command shells."
+    },
+    {
+      "alert_id": "ALT-1003",
+      "timestamp": "2026-08-20 14:00:20",
+      "source_ip": "192.168.1.88",
+      "destination_ip": "10.0.0.50",
+      "alert_type": "Suspicious Port Access",
+      "severity": "MEDIUM",
+      "description": "Detected connection attempt on sensitive port 5555 (Android Debug Bridge (ADB) Exposed Port (5555)). Packet Info: 51234 \u2192 5555 [SYN] ADB Debug Bridge Connection Attempt",
+      "recommendation": "Disable remote ADB debugging on unauthorized endpoints and restrict port 5555 to internal secure subnets."
+    },
+    {
+      "alert_id": "ALT-1004",
+      "timestamp": "2026-08-20 14:00:25",
+      "source_ip": "192.168.1.120",
+      "destination_ip": "192.168.1.1",
+      "alert_type": "DNS Anomaly / Tunneling",
+      "severity": "HIGH",
+      "description": "Abnormal DNS activity detected from 192.168.1.120 (6 queries). Pattern indicates potential data exfiltration or tunneling. Sample: 'Standard query 0xa001 TXT exfil-chunk-01.tunnel.bad.actor'.",
+      "recommendation": "Sinkhole the query domain at the internal recursive DNS resolver, review host DNS cache, and investigate endpoint for DNS covert channel tools."
+    },
+    {
+      "alert_id": "ALT-1005",
+      "timestamp": "2026-08-20 14:00:30",
+      "source_ip": "192.168.1.140",
+      "destination_ip": "10.0.0.5",
+      "alert_type": "HTTP Web Attack Simulation",
+      "severity": "HIGH",
+      "description": "Multiple anomalous HTTP probes (8 events) from 192.168.1.140. Patterns detected: Directory Traversal (/etc/passwd), Admin Probing (/wp-login, /setup.php), and 500 error triggers.",
+      "recommendation": "Configure WAF rules to drop directory traversal sequences, review web server error logs, and restrict administrative portals to authorized IPs."
+    },
+    {
+      "alert_id": "ALT-1006",
+      "timestamp": "2026-08-20 14:00:35",
+      "source_ip": "192.168.1.200",
+      "destination_ip": "10.0.0.1",
+      "alert_type": "ICMP Flood / Burst Anomaly",
+      "severity": "MEDIUM",
+      "description": "High frequency ICMP echo request flood detected from 192.168.1.200 (6 packets, 9000 bytes).",
+      "recommendation": "Enforce ICMP rate limiting on perimeter switches, filter unauthenticated ping sweeps, and verify endpoint health."
+    },
+    {
+      "alert_id": "ALT-1007",
+      "timestamp": "2026-08-20 14:00:40",
+      "source_ip": "192.168.1.50",
+      "destination_ip": "10.0.0.80",
+      "alert_type": "High Traffic Volume Anomaly",
+      "severity": "LOW",
+      "description": "Source 192.168.1.50 generated an unusually large volume of simulated traffic (7570 bytes across 5 packets).",
+      "recommendation": "Audit host data transfer quotas, verify scheduled background data syncs, and investigate possible unauthorized bulk data transfers."
+    }
+  ],
+  "security_recommendations": [
+    {
+      "category": "Perimeter & Firewall",
+      "action": "Implement automated rate limiting and temporary IP blocklists for endpoints exhibiting sequential port scanning behavior."
+    },
+    {
+      "category": "Host & Endpoint Security",
+      "action": "Audit internal endpoints communicating on unauthorized high-risk ports (e.g. 4444 Metasploit payload, 5555 ADB debug)."
+    },
+    {
+      "category": "DNS Defense",
+      "action": "Enforce DNS inspection on internal resolvers to identify anomalous TXT record query volume and potential covert tunneling."
+    },
+    {
+      "category": "Web Application Firewall (WAF)",
+      "action": "Sanitize HTTP URI paths and filter directory traversal characters (../) and unauthorized administrative endpoint probes."
+    },
+    {
+      "category": "ICMP Policy",
+      "action": "Apply ICMP packet rate thresholds to mitigate potential ping flood and reconnaissance sweeps."
+    }
+  ]
+}

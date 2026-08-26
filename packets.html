@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wireshark Simulation | Packet Analyzer</title>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>NetShield</h2>
+                    <span>SOC Analyzer</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <div class="nav-section-label">MAIN NAVIGATION</div>
+                <a href="/" class="nav-item">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/packets" class="nav-item active">
+                    <i class="fa-solid fa-network-wired"></i>
+                    <span>Wireshark View</span>
+                </a>
+                <a href="/alerts" class="nav-item">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Threat Alerts</span>
+                </a>
+                <a href="/reports" class="nav-item">
+                    <i class="fa-solid fa-file-shield"></i>
+                    <span>Audit Reports</span>
+                </a>
+
+                <div class="nav-section-label">SIMULATION NOTICE</div>
+                <div class="sidebar-info-box">
+                    <i class="fa-solid fa-info-circle"></i>
+                    <p>All packets are synthetically generated for educational demonstration.</p>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sim-badge">
+                    <span class="pulse-dot"></span>
+                    <span>WIRESHARK SIM</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Bar -->
+            <header class="top-header">
+                <div class="header-title">
+                    <div class="title-with-tag">
+                        <h1>Wireshark Simulation</h1>
+                        <span class="sim-tag">SYNTHETIC PCAP CAPTURE</span>
+                    </div>
+                    <p class="subtitle">Deep packet dissection, protocol filtering, and frame inspection simulation</p>
+                </div>
+                <div class="header-actions">
+                    <a href="/api/export/packets?format=csv" class="btn btn-secondary" title="Export Packets as CSV">
+                        <i class="fa-solid fa-file-csv"></i> Export CSV
+                    </a>
+                    <a href="/api/export/packets?format=json" class="btn btn-secondary" title="Export Packets as JSON">
+                        <i class="fa-solid fa-file-code"></i> Export JSON
+                    </a>
+                </div>
+            </header>
+
+            <!-- Dissection / Simulation Banner -->
+            <div class="alert-banner alert-banner-info">
+                <i class="fa-solid fa-circle-info"></i>
+                <div>
+                    <strong>Wireshark Simulation Disclaimer:</strong> This interface simulates packet inspection workflows inspired by Wireshark. Click any packet row below to inspect deep protocol layers and packet headers.
+                </div>
+            </div>
+
+            <!-- Wireshark Control Toolbar -->
+            <section class="toolbar-card">
+                <div class="filter-group">
+                    <span class="toolbar-label"><i class="fa-solid fa-filter"></i> Protocol Filter:</span>
+                    <button class="filter-btn active" data-filter="ALL" onclick="filterPacketsByProto('ALL', this)">All</button>
+                    <button class="filter-btn" data-filter="TCP" onclick="filterPacketsByProto('TCP', this)">TCP</button>
+                    <button class="filter-btn" data-filter="UDP" onclick="filterPacketsByProto('UDP', this)">UDP</button>
+                    <button class="filter-btn" data-filter="HTTP" onclick="filterPacketsByProto('HTTP', this)">HTTP</button>
+                    <button class="filter-btn" data-filter="DNS" onclick="filterPacketsByProto('DNS', this)">DNS</button>
+                    <button class="filter-btn" data-filter="ICMP" onclick="filterPacketsByProto('ICMP', this)">ICMP</button>
+                </div>
+
+                <div class="search-group">
+                    <div class="search-input-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="packetSearchInput" class="search-input" placeholder="Search IP (192.168.1.x), port, or keyword..." oninput="handlePacketSearch()">
+                        <button class="clear-search-btn" onclick="clearPacketSearch()" title="Clear Search"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Packet Summary Bar -->
+            <div class="packet-stats-bar">
+                <div>
+                    Showing <strong id="displayedPacketCount">{{ packets|length }}</strong> of <strong>{{ packets|length }}</strong> simulated packets
+                </div>
+                <div class="hint-text">
+                    <i class="fa-regular fa-hand-pointer"></i> Click on any row to open Packet Details Inspector
+                </div>
+            </div>
+
+            <!-- Wireshark Style Packet Table -->
+            <section class="panel-section table-panel">
+                <div class="table-responsive">
+                    <table class="data-table wireshark-table" id="packetsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">No.</th>
+                                <th style="width: 170px;">Time</th>
+                                <th style="width: 160px;">Source</th>
+                                <th style="width: 160px;">Destination</th>
+                                <th style="width: 100px;">Protocol</th>
+                                <th style="width: 90px;">Length</th>
+                                <th>Info</th>
+                            </tr>
+                        </thead>
+                        <tbody id="packetsTableBody">
+                            {% for pkt in packets %}
+                            <tr class="packet-row proto-row-{{ pkt.protocol|lower }}" 
+                                data-id="{{ pkt.packet_id }}" 
+                                data-proto="{{ pkt.protocol|upper }}" 
+                                data-src="{{ pkt.source_ip }}" 
+                                data-dst="{{ pkt.destination_ip }}"
+                                data-sport="{{ pkt.source_port }}"
+                                data-dport="{{ pkt.destination_port }}"
+                                data-len="{{ pkt.length }}"
+                                data-flags="{{ pkt.flags }}"
+                                data-time="{{ pkt.timestamp }}"
+                                data-info="{{ pkt.info }}"
+                                onclick="openPacketModal(this)">
+                                <td><span class="pkt-num">{{ pkt.packet_id }}</span></td>
+                                <td class="monospace-cell">{{ pkt.timestamp }}</td>
+                                <td class="monospace-cell">{{ pkt.source_ip }}</td>
+                                <td class="monospace-cell">{{ pkt.destination_ip }}</td>
+                                <td>
+                                    <span class="proto-tag proto-{{ pkt.protocol|lower }}">{{ pkt.protocol }}</span>
+                                </td>
+                                <td>{{ pkt.length }} B</td>
+                                <td class="pkt-info-cell" title="{{ pkt.info }}">
+                                    <span class="info-flags">[{{ pkt.flags }}]</span> {{ pkt.info }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center">No simulated packets found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Wireshark Packet Detail Modal / Inspector Drawer -->
+    <div id="packetModal" class="modal-overlay" onclick="closePacketModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fa-solid fa-microchip"></i>
+                    <div>
+                        <h3 id="modalPacketTitle">Packet #1 Dissection</h3>
+                        <span id="modalPacketSub" class="subtitle">Protocol Details</span>
+                    </div>
+                </div>
+                <button class="modal-close" onclick="closePacketModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Layer 1: Frame / Physical Simulation -->
+                <div class="dissect-tree-node">
+                    <div class="node-header" onclick="toggleTreeNode(this)">
+                        <i class="fa-solid fa-chevron-down"></i>
+                        <strong>Frame: Simulated Ethernet II (Length: <span id="layerFrameLength">--</span> bytes)</strong>
+                    </div>
+                    <div class="node-content">
+                        <ul>
+                            <li>Arrival Time: <span id="layerTime" class="monospace">--</span></li>
+                            <li>Frame Number: <span id="layerPktId">--</span></li>
+                            <li>Frame Length: <span id="layerLenBytes">--</span> bytes (on-wire)</li>
+                            <li>Encapsulation Type: Ethernet (Simulated)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Layer 2: Network / IP Layer -->
+                <div class="dissect-tree-node">
+                    <div class="node-header" onclick="toggleTreeNode(this)">
+                        <i class="fa-solid fa-chevron-down"></i>
+                        <strong>Internet Protocol Version 4 (IPv4)</strong>
+                    </div>
+                    <div class="node-content">
+                        <ul>
+                            <li>Source Address: <span id="layerSrcIp" class="monospace code-highlight">--</span></li>
+                            <li>Destination Address: <span id="layerDstIp" class="monospace code-highlight">--</span></li>
+                            <li>Header Length: 20 bytes</li>
+                            <li>Time to Live (TTL): 64</li>
+                            <li>Protocol: <span id="layerProtoName">--</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Layer 3: Transport Layer -->
+                <div class="dissect-tree-node">
+                    <div class="node-header" onclick="toggleTreeNode(this)">
+                        <i class="fa-solid fa-chevron-down"></i>
+                        <strong><span id="layerTransportName">Transmission Control Protocol (TCP)</span></strong>
+                    </div>
+                    <div class="node-content">
+                        <ul>
+                            <li>Source Port: <span id="layerSrcPort" class="monospace">--</span></li>
+                            <li>Destination Port: <span id="layerDstPort" class="monospace">--</span></li>
+                            <li>TCP Flags: <span id="layerFlags" class="badge badge-cyan">--</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Layer 4: Application Payload / Packet Info -->
+                <div class="dissect-tree-node">
+                    <div class="node-header" onclick="toggleTreeNode(this)">
+                        <i class="fa-solid fa-chevron-down"></i>
+                        <strong>Application Layer / Payload Summary</strong>
+                    </div>
+                    <div class="node-content">
+                        <pre id="layerPayloadText" class="payload-box">--</pre>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closePacketModal()">Close Inspector</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Injection -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Traffic Analyzer | Cybersecurity SOC Dashboard</title>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>NetShield</h2>
+                    <span>SOC Analyzer</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <div class="nav-section-label">MAIN NAVIGATION</div>
+                <a href="/" class="nav-item active">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/packets" class="nav-item">
+                    <i class="fa-solid fa-network-wired"></i>
+                    <span>Wireshark View</span>
+                </a>
+                <a href="/alerts" class="nav-item">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Threat Alerts</span>
+                    {% if stats.total_alerts %}
+                    <span class="badge badge-alert">{{ stats.total_alerts }}</span>
+                    {% endif %}
+                </a>
+                <a href="/reports" class="nav-item">
+                    <i class="fa-solid fa-file-shield"></i>
+                    <span>Audit Reports</span>
+                </a>
+
+                <div class="nav-section-label">SIMULATION & DOCS</div>
+                <a href="#about-project" class="nav-item">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>About Project</span>
+                </a>
+                <a href="#zeek-preview" class="nav-item">
+                    <i class="fa-solid fa-terminal"></i>
+                    <span>Zeek Stream</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sim-badge">
+                    <span class="pulse-dot"></span>
+                    <span>SIMULATION MODE</span>
+                </div>
+                <small>No live sniffer required</small>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Bar -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h1>Cybersecurity SOC Overview</h1>
+                    <p class="subtitle">Simulated Network Traffic Inspection & Threat Monitoring Engine</p>
+                </div>
+                <div class="header-actions">
+                    <div class="system-time" id="clockDisplay">
+                        <i class="fa-regular fa-clock"></i> <span>2026-08-20 14:00:00 UTC</span>
+                    </div>
+                    <a href="/packets" class="btn btn-primary">
+                        <i class="fa-solid fa-list-check"></i> Inspect Packets
+                    </a>
+                    <button class="btn btn-secondary" onclick="window.location.reload()">
+                        <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                    </button>
+                </div>
+            </header>
+
+            {% if error %}
+            <div class="alert-banner alert-banner-warning">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <div>
+                    <strong>System Notification:</strong> {{ error }}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Top KPI Cards -->
+            <section class="kpi-grid">
+                <div class="kpi-card card-cyan">
+                    <div class="kpi-header">
+                        <span class="kpi-label">TOTAL PACKETS</span>
+                        <i class="fa-solid fa-cubes-stacked"></i>
+                    </div>
+                    <div class="kpi-value" id="kpiTotalPackets">{{ stats.total_packets or 0 }}</div>
+                    <div class="kpi-sub">Synthetic PCAP stream</div>
+                </div>
+
+                <div class="kpi-card card-blue">
+                    <div class="kpi-header">
+                        <span class="kpi-label">TCP PACKETS</span>
+                        <i class="fa-solid fa-right-left"></i>
+                    </div>
+                    <div class="kpi-value" id="kpiTcpPackets">{{ stats.tcp_packets or 0 }}</div>
+                    <div class="kpi-sub">Streams & Handshakes</div>
+                </div>
+
+                <div class="kpi-card card-purple">
+                    <div class="kpi-header">
+                        <span class="kpi-label">UDP PACKETS</span>
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <div class="kpi-value" id="kpiUdpPackets">{{ stats.udp_packets or 0 }}</div>
+                    <div class="kpi-sub">Datagram Traffic</div>
+                </div>
+
+                <div class="kpi-card card-emerald">
+                    <div class="kpi-header">
+                        <span class="kpi-label">DNS PACKETS</span>
+                        <i class="fa-solid fa-globe"></i>
+                    </div>
+                    <div class="kpi-value" id="kpiDnsPackets">{{ stats.dns_packets or 0 }}</div>
+                    <div class="kpi-sub">Port 53 Lookups</div>
+                </div>
+
+                <div class="kpi-card card-amber">
+                    <div class="kpi-header">
+                        <span class="kpi-label">HTTP PACKETS</span>
+                        <i class="fa-solid fa-code"></i>
+                    </div>
+                    <div class="kpi-value" id="kpiHttpPackets">{{ stats.http_packets or 0 }}</div>
+                    <div class="kpi-sub">Port 80 Requests</div>
+                </div>
+
+                <div class="kpi-card card-teal">
+                    <div class="kpi-header">
+                        <span class="kpi-label">ICMP PACKETS</span>
+                        <i class="fa-solid fa-tower-broadcast"></i>
+                    </div>
+                    <div class="kpi-value" id="kpiIcmpPackets">{{ stats.icmp_packets or 0 }}</div>
+                    <div class="kpi-sub">Echo / Ping Bursts</div>
+                </div>
+
+                <div class="kpi-card card-orange">
+                    <div class="kpi-header">
+                        <span class="kpi-label">TOTAL ALERTS</span>
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div class="kpi-value" id="kpiTotalAlerts">{{ stats.total_alerts or 0 }}</div>
+                    <div class="kpi-sub">Rule-Based Findings</div>
+                </div>
+
+                <div class="kpi-card card-red">
+                    <div class="kpi-header">
+                        <span class="kpi-label">HIGH SEVERITY</span>
+                        <i class="fa-solid fa-skull-crossbones"></i>
+                    </div>
+                    <div class="kpi-value" id="kpiHighAlerts">{{ stats.high_alerts or 0 }}</div>
+                    <div class="kpi-sub">Action Required</div>
+                </div>
+            </section>
+
+            <!-- Interactive Charts Grid -->
+            <section class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-pie"></i> Protocol Distribution</h3>
+                        <span class="chart-badge">Wireshark Breakdown</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="protocolChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-line"></i> Traffic Timeline (Packets/Sec)</h3>
+                        <span class="chart-badge">Temporal Distribution</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-gauge-high"></i> Threat Severity Breakdown</h3>
+                        <span class="chart-badge">SOC Priority</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="severityChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-users"></i> Top Source IP Talkers</h3>
+                        <span class="chart-badge">Host Activity</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="sourceIpChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Zeek Simulation Stream Widget -->
+            <section class="panel-section" id="zeek-preview">
+                <div class="panel-header">
+                    <div>
+                        <h2><i class="fa-solid fa-terminal"></i> Zeek Log Simulation</h2>
+                        <p class="subtitle">Structured Network Security Monitoring Logs (simulating Zeek conn.log, dns.log, and http.log)</p>
+                    </div>
+                    <div class="tab-controls">
+                        <button class="tab-btn active" onclick="switchZeekTab('conn')">conn.log ({{ stats.zeek_stats.conn_count if stats.zeek_stats else 0 }})</button>
+                        <button class="tab-btn" onclick="switchZeekTab('dns')">dns.log ({{ stats.zeek_stats.dns_count if stats.zeek_stats else 0 }})</button>
+                        <button class="tab-btn" onclick="switchZeekTab('http')">http.log ({{ stats.zeek_stats.http_count if stats.zeek_stats else 0 }})</button>
+                    </div>
+                </div>
+
+                <div class="panel-body">
+                    <!-- Conn Log Tab -->
+                    <div id="zeekConnTab" class="zeek-tab-content active">
+                        <div class="table-responsive">
+                            <table class="data-table monospace-table">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>UID</th>
+                                        <th>Source IP:Port</th>
+                                        <th>Dest IP:Port</th>
+                                        <th>Proto</th>
+                                        <th>Service</th>
+                                        <th>Duration</th>
+                                        <th>Orig Bytes</th>
+                                        <th>State</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in conn_logs %}
+                                    <tr>
+                                        <td>{{ row.timestamp }}</td>
+                                        <td><span class="badge badge-info">{{ row.uid }}</span></td>
+                                        <td>{{ row.source_ip }}:{{ row.source_port }}</td>
+                                        <td>{{ row.destination_ip }}:{{ row.destination_port }}</td>
+                                        <td><span class="proto-tag proto-{{ row.protocol|lower }}">{{ row.protocol }}</span></td>
+                                        <td>{{ row.service }}</td>
+                                        <td>{{ row.duration }}s</td>
+                                        <td>{{ row.orig_bytes }} B</td>
+                                        <td><code>{{ row.conn_state }}</code></td>
+                                    </tr>
+                                    {% else %}
+                                    <tr><td colspan="9" class="text-center">No Zeek connection logs loaded.</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- DNS Log Tab -->
+                    <div id="zeekDnsTab" class="zeek-tab-content">
+                        <div class="table-responsive">
+                            <table class="data-table monospace-table">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>UID</th>
+                                        <th>Source Host</th>
+                                        <th>Query Domain</th>
+                                        <th>Record Type</th>
+                                        <th>RCODE</th>
+                                        <th>Resolved Answer</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in dns_logs %}
+                                    <tr>
+                                        <td>{{ row.timestamp }}</td>
+                                        <td><span class="badge badge-info">{{ row.uid }}</span></td>
+                                        <td>{{ row.source_ip }}</td>
+                                        <td class="code-highlight">{{ row.query }}</td>
+                                        <td><span class="badge badge-purple">{{ row.qtype }}</span></td>
+                                        <td><code>{{ row.rcode }}</code></td>
+                                        <td>{{ row.response }}</td>
+                                    </tr>
+                                    {% else %}
+                                    <tr><td colspan="7" class="text-center">No Zeek DNS logs loaded.</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- HTTP Log Tab -->
+                    <div id="zeekHttpTab" class="zeek-tab-content">
+                        <div class="table-responsive">
+                            <table class="data-table monospace-table">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>UID</th>
+                                        <th>Client IP</th>
+                                        <th>Method</th>
+                                        <th>Host</th>
+                                        <th>Requested URI</th>
+                                        <th>Status Code</th>
+                                        <th>User Agent</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in http_logs %}
+                                    <tr>
+                                        <td>{{ row.timestamp }}</td>
+                                        <td><span class="badge badge-info">{{ row.uid }}</span></td>
+                                        <td>{{ row.source_ip }}</td>
+                                        <td><span class="badge badge-cyan">{{ row.method }}</span></td>
+                                        <td>{{ row.host }}</td>
+                                        <td class="code-highlight">{{ row.uri }}</td>
+                                        <td>
+                                            {% if row.status_code == '200' %}
+                                            <span class="badge badge-low">{{ row.status_code }} OK</span>
+                                            {% elif row.status_code in ['403', '404'] %}
+                                            <span class="badge badge-medium">{{ row.status_code }} {{ row.status_msg }}</span>
+                                            {% else %}
+                                            <span class="badge badge-high">{{ row.status_code }} {{ row.status_msg }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><small>{{ row.user_agent }}</small></td>
+                                    </tr>
+                                    {% else %}
+                                    <tr><td colspan="8" class="text-center">No Zeek HTTP logs loaded.</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About Project Section -->
+            <section class="panel-section" id="about-project">
+                <div class="panel-header">
+                    <div>
+                        <h2><i class="fa-solid fa-graduation-cap"></i> About This Project</h2>
+                        <p class="subtitle">Academic Cybersecurity & Network Security Monitoring Demonstration</p>
+                    </div>
+                </div>
+                <div class="panel-body info-callout">
+                    <div class="about-grid">
+                        <div class="about-card">
+                            <div class="about-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+                            <h3>Wireshark Concept</h3>
+                            <p>Wireshark is normally used for deep packet capture (PCAP) and packet-level protocol dissection. This application simulates packet flows, header fields, transport flags, and raw frame inspection without requiring live network interfaces.</p>
+                        </div>
+                        <div class="about-card">
+                            <div class="about-icon"><i class="fa-solid fa-shield-cat"></i></div>
+                            <h3>Zeek Concept</h3>
+                            <p>Zeek (formerly Bro) is an open-source Network Security Monitoring (NSM) framework that transforms raw packets into structured, behavioral transaction logs (<code>conn.log</code>, <code>dns.log</code>, <code>http.log</code>) for threat hunting and forensic auditing.</p>
+                        </div>
+                        <div class="about-card">
+                            <div class="about-icon"><i class="fa-solid fa-code-branch"></i></div>
+                            <h3>Simulation Methodology</h3>
+                            <p>This project demonstrates simulated network traffic analysis using concepts inspired by Wireshark and Zeek. Since the project does not use live packet capture, all traffic and logs are simulated for educational purposes using synthetic private IPv4 ranges.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Footer -->
+            <footer class="main-footer">
+                <p>Network Traffic Analysis Using Wireshark and Zeek (Simulation) &bull; Built with Python 3, Flask, HTML5, CSS3, & Chart.js</p>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Script Injection -->
+    <script>
+        // Pass server statistics to JavaScript Chart.js
+        window.DASHBOARD_STATS = {{ stats|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

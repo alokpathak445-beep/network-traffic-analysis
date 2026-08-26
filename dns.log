@@ -1,0 +1,15 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	dns
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	trans_id	query	qclass_name	qtype_name	rcode_name	answers
+#types	time	string	addr	port	addr	port	enum	count	string	string	string	string	vector[string]
+2026-08-20 14:00:01	C101	192.168.1.15	54120	192.168.1.1	53	udp	6700	internal.gateway.corp	C_INTERNET	A	NOERROR	192.168.1.1
+2026-08-20 14:00:04	C103	192.168.1.20	50123	192.168.1.1	53	udp	16156	portal.corp.local	C_INTERNET	A	NOERROR	10.0.0.25
+2026-08-20 14:00:25	C117	192.168.1.120	59001	192.168.1.1	53	udp	40961	exfil-chunk-01.tunnel.bad.actor	C_INTERNET	TXT	NXDOMAIN	-
+2026-08-20 14:00:25	C118	192.168.1.120	59002	192.168.1.1	53	udp	40962	exfil-chunk-02.tunnel.bad.actor	C_INTERNET	TXT	NXDOMAIN	-
+2026-08-20 14:00:26	C119	192.168.1.120	59003	192.168.1.1	53	udp	40963	exfil-chunk-03.tunnel.bad.actor	C_INTERNET	TXT	NXDOMAIN	-
+2026-08-20 14:00:26	C120	192.168.1.120	59004	192.168.1.1	53	udp	40964	exfil-chunk-04.tunnel.bad.actor	C_INTERNET	TXT	NXDOMAIN	-
+2026-08-20 14:00:27	C121	192.168.1.120	59005	192.168.1.1	53	udp	40965	exfil-chunk-05.tunnel.bad.actor	C_INTERNET	TXT	NXDOMAIN	-
+2026-08-20 14:00:27	C122	192.168.1.120	59006	192.168.1.1	53	udp	40966	exfil-chunk-06.tunnel.bad.actor	C_INTERNET	TXT	NXDOMAIN	-

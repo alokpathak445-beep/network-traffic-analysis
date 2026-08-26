@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threat Alerts | Cybersecurity Detection Engine</title>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>NetShield</h2>
+                    <span>SOC Analyzer</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <div class="nav-section-label">MAIN NAVIGATION</div>
+                <a href="/" class="nav-item">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/packets" class="nav-item">
+                    <i class="fa-solid fa-network-wired"></i>
+                    <span>Wireshark View</span>
+                </a>
+                <a href="/alerts" class="nav-item active">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Threat Alerts</span>
+                    {% if alerts %}
+                    <span class="badge badge-alert">{{ alerts|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="/reports" class="nav-item">
+                    <i class="fa-solid fa-file-shield"></i>
+                    <span>Audit Reports</span>
+                </a>
+
+                <div class="nav-section-label">RULES TRIGGERED</div>
+                <div class="sidebar-rules-list">
+                    <div class="rule-tag"><i class="fa-solid fa-check"></i> Port Scanning</div>
+                    <div class="rule-tag"><i class="fa-solid fa-check"></i> DNS Tunneling</div>
+                    <div class="rule-tag"><i class="fa-solid fa-check"></i> HTTP Web Probes</div>
+                    <div class="rule-tag"><i class="fa-solid fa-check"></i> Suspicious Ports</div>
+                    <div class="rule-tag"><i class="fa-solid fa-check"></i> ICMP Ping Floods</div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sim-badge">
+                    <span class="pulse-dot"></span>
+                    <span>ACTIVE DETECTIONS</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Bar -->
+            <header class="top-header">
+                <div class="header-title">
+                    <div class="title-with-tag">
+                        <h1>Security Threat & Anomaly Alerts</h1>
+                        <span class="sim-tag">RULE-BASED DETECTION</span>
+                    </div>
+                    <p class="subtitle">Heuristic and signature-based correlation across simulated packets and Zeek logs</p>
+                </div>
+                <div class="header-actions">
+                    <a href="/api/export/alerts?format=csv" class="btn btn-secondary">
+                        <i class="fa-solid fa-file-csv"></i> Export Alerts CSV
+                    </a>
+                    <a href="/api/export/alerts?format=json" class="btn btn-secondary">
+                        <i class="fa-solid fa-file-code"></i> Export Alerts JSON
+                    </a>
+                </div>
+            </header>
+
+            <!-- Alerts Summary & Severity Filters -->
+            <section class="toolbar-card">
+                <div class="filter-group">
+                    <span class="toolbar-label"><i class="fa-solid fa-filter"></i> Filter Severity:</span>
+                    <button class="filter-btn active" data-sev="ALL" onclick="filterAlertsBySeverity('ALL', this)">All ({{ alerts|length }})</button>
+                    <button class="filter-btn filter-btn-high" data-sev="HIGH" onclick="filterAlertsBySeverity('HIGH', this)">
+                        <span class="badge-dot badge-dot-high"></span> HIGH
+                    </button>
+                    <button class="filter-btn filter-btn-medium" data-sev="MEDIUM" onclick="filterAlertsBySeverity('MEDIUM', this)">
+                        <span class="badge-dot badge-dot-medium"></span> MEDIUM
+                    </button>
+                    <button class="filter-btn filter-btn-low" data-sev="LOW" onclick="filterAlertsBySeverity('LOW', this)">
+                        <span class="badge-dot badge-dot-low"></span> LOW
+                    </button>
+                </div>
+
+                <div class="search-group">
+                    <div class="search-input-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="alertSearchInput" class="search-input" placeholder="Search alert type, IP, or keyword..." oninput="handleAlertSearch()">
+                        <button class="clear-search-btn" onclick="clearAlertSearch()"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Alert Cards Feed / Table -->
+            <section class="panel-section">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-shield-virus"></i> Incident Findings List</h2>
+                    <span class="badge badge-info">Showing <span id="displayedAlertCount">{{ alerts|length }}</span> of {{ alerts|length }} incidents</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table alert-table" id="alertsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 100px;">Alert ID</th>
+                                <th style="width: 160px;">Time</th>
+                                <th style="width: 150px;">Source IP</th>
+                                <th style="width: 150px;">Target IP</th>
+                                <th style="width: 190px;">Alert Type</th>
+                                <th style="width: 100px;">Severity</th>
+                                <th>Description & Analyst Remediation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertsTableBody">
+                            {% for a in alerts %}
+                            <tr class="alert-row alert-row-{{ a.severity|lower }}" data-sev="{{ a.severity|upper }}" data-text="{{ a.alert_type }} {{ a.source_ip }} {{ a.destination_ip }} {{ a.description }}">
+                                <td><span class="badge badge-mono">{{ a.alert_id }}</span></td>
+                                <td class="monospace-cell">{{ a.timestamp }}</td>
+                                <td class="monospace-cell code-highlight">{{ a.source_ip }}</td>
+                                <td class="monospace-cell">{{ a.destination_ip }}</td>
+                                <td>
+                                    <strong class="threat-title">{{ a.alert_type }}</strong>
+                                </td>
+                                <td>
+                                    {% if a.severity == 'HIGH' %}
+                                    <span class="badge badge-high"><i class="fa-solid fa-fire"></i> HIGH</span>
+                                    {% elif a.severity == 'MEDIUM' %}
+                                    <span class="badge badge-medium"><i class="fa-solid fa-triangle-exclamation"></i> MED</span>
+                                    {% else %}
+                                    <span class="badge badge-low"><i class="fa-solid fa-circle-check"></i> LOW</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <p class="alert-desc">{{ a.description }}</p>
+                                    <div class="alert-rec">
+                                        <i class="fa-solid fa-lightbulb"></i> <strong>SOC Recommendation:</strong> {{ a.recommendation }}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4">No security threats detected in current traffic dataset.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Script Injection -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

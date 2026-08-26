@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Reports | Cybersecurity Traffic Intelligence</title>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>NetShield</h2>
+                    <span>SOC Analyzer</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <div class="nav-section-label">MAIN NAVIGATION</div>
+                <a href="/" class="nav-item">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/packets" class="nav-item">
+                    <i class="fa-solid fa-network-wired"></i>
+                    <span>Wireshark View</span>
+                </a>
+                <a href="/alerts" class="nav-item">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Threat Alerts</span>
+                </a>
+                <a href="/reports" class="nav-item active">
+                    <i class="fa-solid fa-file-shield"></i>
+                    <span>Audit Reports</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sim-badge">
+                    <span class="pulse-dot"></span>
+                    <span>REPORT ENGINE</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Bar -->
+            <header class="top-header">
+                <div class="header-title">
+                    <div class="title-with-tag">
+                        <h1>Security Intelligence & Traffic Audit Report</h1>
+                        <span class="sim-tag">EXECUTIVE & TECHNICAL REPORT</span>
+                    </div>
+                    <p class="subtitle">Comprehensive network security synthesis, protocol telemetry, and mitigation actions</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btnGenerateReport" onclick="triggerGenerateReport()">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Report
+                    </button>
+                    <a href="/api/download-report" class="btn btn-secondary">
+                        <i class="fa-solid fa-download"></i> Download JSON
+                    </a>
+                </div>
+            </header>
+
+            <!-- Report Status Banner -->
+            <div id="reportNotification" class="alert-banner alert-banner-info" style="display: none;">
+                <i class="fa-solid fa-circle-check"></i>
+                <span id="reportNotificationText">Report generated successfully.</span>
+            </div>
+
+            <!-- Report Document Wrapper (Printable & Exportable) -->
+            <div class="report-document" id="reportDocument">
+                <!-- Report Header Block -->
+                <div class="report-meta-header">
+                    <div class="meta-left">
+                        <h2>Cybersecurity Traffic Analysis Report</h2>
+                        <p class="report-id">Report ID: <strong id="repIdDisplay">{{ report.report_id or 'REP-DEFAULT' }}</strong></p>
+                        <p class="report-time">Generated At: <span id="repTimeDisplay">{{ report.generated_at or 'N/A' }}</span></p>
+                    </div>
+                    <div class="meta-right">
+                        <span class="badge badge-high" style="font-size: 0.95rem; padding: 0.5rem 1rem;">
+                            <i class="fa-solid fa-triangle-exclamation"></i> {{ report.executive_summary.overall_status if report.executive_summary else 'STATUS ACTIVE' }}
+                        </span>
+                    </div>
+                </div>
+
+                <hr class="report-divider">
+
+                <!-- Section 1: Project Objective & Executive Summary -->
+                <div class="report-section">
+                    <h3 class="section-title"><i class="fa-solid fa-briefcase"></i> 1. Executive Summary & Project Objective</h3>
+                    <p class="section-text">
+                        This security audit provides an automated evaluation of simulated network telemetry combining packet-level inspection (Wireshark concepts) with event-driven security monitoring (Zeek concepts). The analysis correlates transport protocol flags, DNS resolutions, and HTTP transactions against established threat detection rules.
+                    </p>
+                    <div class="summary-metric-cards">
+                        <div class="sum-card">
+                            <span class="sum-label">Packets Analyzed</span>
+                            <span class="sum-val" id="repTotalPackets">{{ report.executive_summary.total_packets_analyzed or stats.total_packets or 0 }}</span>
+                        </div>
+                        <div class="sum-card">
+                            <span class="sum-label">Threats Detected</span>
+                            <span class="sum-val sum-val-red" id="repTotalThreats">{{ report.executive_summary.total_threat_alerts or stats.total_alerts or 0 }}</span>
+                        </div>
+                        <div class="sum-card">
+                            <span class="sum-label">High Severity</span>
+                            <span class="sum-val sum-val-high" id="repHighThreats">{{ report.executive_summary.critical_high_threats or stats.high_alerts or 0 }}</span>
+                        </div>
+                        <div class="sum-card">
+                            <span class="sum-label">Medium Severity</span>
+                            <span class="sum-val sum-val-med" id="repMedThreats">{{ report.executive_summary.medium_threats or stats.medium_alerts or 0 }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Traffic & Protocol Breakdown -->
+                <div class="report-section">
+                    <h3 class="section-title"><i class="fa-solid fa-chart-simple"></i> 2. Protocol & Telemetry Statistics</h3>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Protocol Layer</th>
+                                    <th>Packet Count</th>
+                                    <th>Share of Total Traffic</th>
+                                    <th>Security Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>TCP</strong> (Transmission Control Protocol)</td>
+                                    <td>{{ stats.tcp_packets or 0 }}</td>
+                                    <td>{{ ((stats.tcp_packets / (stats.total_packets or 1)) * 100)|round(1) }}%</td>
+                                    <td><span class="badge badge-medium">Multi-Port Scans Detected</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>UDP</strong> (User Datagram Protocol)</td>
+                                    <td>{{ stats.udp_packets or 0 }}</td>
+                                    <td>{{ ((stats.udp_packets / (stats.total_packets or 1)) * 100)|round(1) }}%</td>
+                                    <td><span class="badge badge-low">Normal Datagram Flow</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>HTTP</strong> (HyperText Transfer Protocol)</td>
+                                    <td>{{ stats.http_packets or 0 }}</td>
+                                    <td>{{ ((stats.http_packets / (stats.total_packets or 1)) * 100)|round(1) }}%</td>
+                                    <td><span class="badge badge-high">Directory Traversal & 500 Probes</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>DNS</strong> (Domain Name System)</td>
+                                    <td>{{ stats.dns_packets or 0 }}</td>
+                                    <td>{{ ((stats.dns_packets / (stats.total_packets or 1)) * 100)|round(1) }}%</td>
+                                    <td><span class="badge badge-high">Covert Tunneling Probes</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>ICMP</strong> (Internet Control Message Protocol)</td>
+                                    <td>{{ stats.icmp_packets or 0 }}</td>
+                                    <td>{{ ((stats.icmp_packets / (stats.total_packets or 1)) * 100)|round(1) }}%</td>
+                                    <td><span class="badge badge-medium">High Volume Echo Burst</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Section 3: Threat Findings Table -->
+                <div class="report-section">
+                    <h3 class="section-title"><i class="fa-solid fa-triangle-exclamation"></i> 3. Detected Security Incidents</h3>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Alert ID</th>
+                                    <th>Threat Type</th>
+                                    <th>Severity</th>
+                                    <th>Source &rarr; Destination</th>
+                                    <th>Summary Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for a in alerts %}
+                                <tr>
+                                    <td><span class="badge badge-mono">{{ a.alert_id }}</span></td>
+                                    <td><strong>{{ a.alert_type }}</strong></td>
+                                    <td>
+                                        {% if a.severity == 'HIGH' %}
+                                        <span class="badge badge-high">HIGH</span>
+                                        {% elif a.severity == 'MEDIUM' %}
+                                        <span class="badge badge-medium">MEDIUM</span>
+                                        {% else %}
+                                        <span class="badge badge-low">LOW</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="monospace-cell">{{ a.source_ip }} &rarr; {{ a.destination_ip }}</td>
+                                    <td>{{ a.description }}</td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="5" class="text-center">No alerts to display.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Section 4: SOC Security Recommendations -->
+                <div class="report-section">
+                    <h3 class="section-title"><i class="fa-solid fa-list-check"></i> 4. Strategic & Tactical Recommendations</h3>
+                    <div class="recommendations-list">
+                        {% if report.security_recommendations %}
+                            {% for rec in report.security_recommendations %}
+                            <div class="rec-item">
+                                <div class="rec-icon"><i class="fa-solid fa-shield-check"></i></div>
+                                <div>
+                                    <h4 class="rec-cat">{{ rec.category }}</h4>
+                                    <p class="rec-text">{{ rec.action }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="rec-item">
+                                <p>Standard defensive hardening recommended.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Section 5: Technical JSON Payload Preview -->
+                <div class="report-section">
+                    <h3 class="section-title"><i class="fa-solid fa-file-code"></i> 5. JSON Report Data Feed (reports/traffic_report.json)</h3>
+                    <pre class="json-code-box" id="jsonReportPreview">{{ report|tojson(indent=2) }}</pre>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Script Injection -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
